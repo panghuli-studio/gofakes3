@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -160,15 +161,22 @@ func TestAuthV2QueryCredential(t *testing.T) {
 	}
 
 	for _, tc := range []struct {
-		name    string
-		expires time.Time
-		want    int
+		name        string
+		expires     time.Time
+		want        int
+		encodedPlus bool
 	}{
-		{"not expired", time.Now().Add(time.Hour), http.StatusOK},
-		{"expired", time.Now().Add(-time.Hour), expiredStatus},
+		{"not expired", time.Now().Add(time.Hour), http.StatusOK, false},
+		{"expired", time.Now().Add(-time.Hour), expiredStatus, false},
+		{"encoded plus, not expired", time.Unix(4102444806, 0), http.StatusOK, true},
+		{"encoded plus, expired", time.Unix(1700000012, 0), expiredStatus, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			resp, err := http.DefaultClient.Do(newRequest(tc.expires))
+			req := newRequest(tc.expires)
+			if tc.encodedPlus && !strings.Contains(req.URL.RawQuery, "%2B") {
+				t.Fatal("fixture must contain a percent-encoded plus in the signature")
+			}
+			resp, err := http.DefaultClient.Do(req)
 			if err != nil {
 				t.Fatal(err)
 			}
