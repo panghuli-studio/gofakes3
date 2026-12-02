@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"net/http"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -183,12 +182,8 @@ func V2SignVerifyWithLookup(r *http.Request, lookup func(accessKey string) (secr
 	if v2Auth == "" {
 		queryf := req.URL.Query()
 
-		urlEncodedSignature := queryf.Get("Signature")
-		rawSignature, err := url.QueryUnescape(urlEncodedSignature)
-		if err != nil {
-			// log.Warnf("Error decoding signature: %s", urlEncodedSignature)
-			return errCredMalformed
-		}
+		// URL.Query already decodes escapes; decoding again turns signature '+' into spaces.
+		rawSignature := queryf.Get("Signature")
 
 		expires = queryf.Get("Expires")
 
